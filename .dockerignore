@@ -1,6 +1,7 @@
 .git
 .venv
 .env
+.admin-credentials.txt
 __pycache__
 *.pyc
 media
