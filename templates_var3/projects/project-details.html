@@ -51,6 +51,17 @@
                 {% endif %}
         </div>
         <div class="project-actions">
+            {% if user.is_authenticated %}
+            <button
+                    class="black-button project-fav-icon {% if project in user.favorites.all %}favorite{% else %}not-favorite{% endif %}"
+                    data-project-id="{{ project.id }}"
+                    data-fav="{% if project in user.favorites.all %}true{% else %}false{% endif %}"
+                    title="Добавить в избранное"
+            >
+                {% include 'includes/svg/heart.html' %}
+            </button>
+            {% endif %}
+
             <a href="#"
                class="black-button black-button-share share-button"
                data-url="/projects/{{ project.id }}">
@@ -67,7 +78,7 @@
                     </button>
                 {% endif %}
             {% else %}
-                {% if user.is_authenticated %}
+                {% if user.is_authenticated and project.status == "open" or user in project.participants.all %}
                     <button id="participate-btn" class="black-button"
                             data-project="{{ project.id }}"
                             data-user-id="{{ request.user.id }}"
@@ -134,5 +145,6 @@
         </div>
     </div>
 </div>
+{% include 'includes/project-fav-toggle.js' %}
 {% endblock %}
 {% endwith %}

@@ -165,3 +165,5 @@
   opacity: 1;
   pointer-events: auto;
 }
+.logout-button { background: none; border: 0; color: #b91c1c; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 12px; font: inherit; }
+.logout-button svg { width: 20px; height: 20px; }

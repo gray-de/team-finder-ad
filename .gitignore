@@ -1,4 +1,7 @@
 /team_finder/media/
+/media/
+/staticfiles/
+.admin-credentials.txt
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

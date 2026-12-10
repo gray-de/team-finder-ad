@@ -159,7 +159,14 @@
       const chip = document.createElement("span");
       chip.className = "skill-chip";
       chip.dataset.id = id;
-      chip.innerHTML = `${name} <button type="button" class="remove-skill-btn" aria-label="Удалить" title="Удалить">×</button>`;
+      chip.appendChild(document.createTextNode(name + " "));
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "remove-skill-btn";
+      removeButton.setAttribute("aria-label", "Удалить");
+      removeButton.title = "Удалить";
+      removeButton.textContent = "×";
+      chip.appendChild(removeButton);
 
       container.insertBefore(chip, addBtn);
 
