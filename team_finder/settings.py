@@ -17,9 +17,6 @@ ALLOWED_HOSTS = [
 AUTH_USER_MODEL = "users.User"
 LOGIN_URL = "users:login"
 LOGIN_REDIRECT_URL = "projects:list"
-TASK_VERSION = config("TASK_VERSION", default="1")
-if TASK_VERSION not in ("1", "2", "3", "all"):
-    raise ValueError("TASK_VERSION должен быть 1, 2, 3 или all")
 
 
 INSTALLED_APPS = [
@@ -49,9 +46,7 @@ ROOT_URLCONF = "team_finder.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [
-            BASE_DIR / ("templates" if TASK_VERSION == "all" else f"templates_var{TASK_VERSION}")
-        ],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [

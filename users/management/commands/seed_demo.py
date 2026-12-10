@@ -39,9 +39,7 @@ class Command(BaseCommand):
                 },
             )
             project.participants.add(user)
-            project.skills.add(skill)
             users.append(user)
             projects.append(project)
-        users[0].favorites.add(projects[1])
         projects[1].participants.add(users[0])
         self.stdout.write(self.style.SUCCESS("Демо готово: три пользователя, три проекта."))

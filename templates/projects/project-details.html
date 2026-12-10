@@ -5,7 +5,6 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/project_details.css' %}">
-<link rel="stylesheet" href="{% static 'css/skills.css' %}">
 {% endblock %}
 
 {% with page_id="project" %}
@@ -51,16 +50,6 @@
                 {% endif %}
         </div>
         <div class="project-actions">
-            {% if user.is_authenticated %}
-            <button
-                    class="black-button project-fav-icon {% if project in user.favorites.all %}favorite{% else %}not-favorite{% endif %}"
-                    data-project-id="{{ project.id }}"
-                    data-fav="{% if project in user.favorites.all %}true{% else %}false{% endif %}"
-                    title="Добавить в избранное"
-            >
-                {% include 'includes/svg/heart.html' %}
-            </button>
-            {% endif %}
 
             <a href="#"
                class="black-button black-button-share share-button"
@@ -94,30 +83,7 @@
                 {% endif %}
             {% endif %}
         </div>
-    </div>
 
-    <div class="project-skills">
-        <h3>Необходимые навыки</h3>
-        <div id="skills-container" class="skills-container" data-project-id="{{ project.id }}">
-            {% for skill in project.skills.all %}
-                <span class="skill-chip" data-id="{{ skill.id }}">
-                    {{ skill.name }}
-                    {% if project.owner.id == request.user.id %}
-                        <button type="button" class="remove-skill-btn" aria-label="Удалить" title="Удалить">×</button>
-                    {% endif %}
-                </span>
-            {% empty %}
-                <span class="skill-empty">Навыки не указаны</span>
-            {% endfor %}
-
-            {% if project.owner.id == request.user.id %}
-                <button type="button" id="add-skill-btn" class="add-skill-btn">+ Добавить навык</button>
-            {% endif %}
-        </div>
-        <div id="skill-input-wrapper" class="skill-input-wrapper hidden">
-            <input type="text" id="skill-input" placeholder="Введите навык..." autocomplete="off"/>
-            <ul id="skill-suggestions" class="skill-suggestions hidden"></ul>
-        </div>
     </div>
 
     <div class="project-participants-card">
@@ -145,6 +111,5 @@
         </div>
     </div>
 </div>
-{% include 'includes/project-fav-toggle.js' %}
 {% endblock %}
 {% endwith %}

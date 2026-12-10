@@ -23,7 +23,6 @@ jobs:
       POSTGRES_PASSWORD: ci-only-password
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: "5432"
-      TASK_VERSION: all
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

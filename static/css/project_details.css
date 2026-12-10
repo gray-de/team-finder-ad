@@ -131,24 +131,6 @@
     color: #666;
 }
 
-.project-skills {
-    background: white;
-    border: 1px solid #ddd;
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 20px;
-}
-
-.project-skills p {
-    margin: 4px 0 0 0;
-    color: #555;
-    font-size: 14px;
-}
-
-.project-skills h3 {
-    margin: 0;
-}
-
 .skills-container {
     margin-top: 12px;
 }

@@ -25,7 +25,6 @@ class UserAdmin(BaseUserAdmin):
                     "phone",
                     "github_url",
                     "skills",
-                    "favorites",
                 )
             },
         ),
@@ -36,4 +35,4 @@ class UserAdmin(BaseUserAdmin):
         ("Даты", {"fields": ("date_joined", "last_login")}),
     )
     add_fieldsets = ((None, {"fields": ("email", "name", "surname", "password")}),)
-    filter_horizontal = ("skills", "favorites", "groups", "user_permissions")
+    filter_horizontal = ("skills", "groups", "user_permissions")

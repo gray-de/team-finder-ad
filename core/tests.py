@@ -3,7 +3,6 @@ import shutil
 import tempfile
 from io import BytesIO
 
-from django.conf import settings
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase, override_settings
@@ -121,14 +120,11 @@ class TeamFinderTests(TestCase):
             "/projects/create-project/",
             "/users/edit-profile/",
             "/users/change-password/",
-            "/projects/favorites/",
         ):
             self.assertEqual(self.client.get(path).status_code, 302)
         for path in (
-            f"/projects/{self.project.pk}/toggle-favorite/",
             f"/projects/{self.project.pk}/toggle-participate/",
             f"/projects/{self.project.pk}/complete/",
-            f"/projects/{self.project.pk}/skills/add/",
             f"/users/{self.owner.pk}/skills/add/",
         ):
             self.assertEqual(self.client.post(path).status_code, 302)
@@ -155,12 +151,11 @@ class TeamFinderTests(TestCase):
         project.refresh_from_db()
         self.assertEqual((project.name, project.status), ("Обновлён", "closed"))
 
-    def test_only_owner_can_edit_complete_or_change_project_skills(self):
+    def test_only_owner_can_edit_or_complete_project(self):
         self.client.force_login(self.other)
         for path in (
             f"/projects/{self.project.pk}/edit/",
             f"/projects/{self.project.pk}/complete/",
-            f"/projects/{self.project.pk}/skills/add/",
         ):
             with self.subTest(path=path):
                 self.assertEqual(self.client.post(path, {"name": "hacked"}).status_code, 403)
@@ -180,49 +175,23 @@ class TeamFinderTests(TestCase):
         self.assertEqual(self.client.post(url).status_code, 400)
         self.assertNotIn(self.other, self.project.participants.all())
 
-    def test_favorite_toggle_and_private_list(self):
-        self.client.force_login(self.other)
-        url = f"/projects/{self.project.pk}/toggle-favorite/"
-        self.assertTrue(self.client.post(url).json()["favorited"])
-        page = self.client.get("/projects/favorites/").context["projects"]
-        self.assertEqual(list(page), [self.project])
-        self.client.force_login(self.owner)
-        self.assertEqual(list(self.client.get("/projects/favorites/").context["projects"]), [])
-        self.client.force_login(self.other)
-        self.assertFalse(self.client.post(url).json()["favorited"])
-
-    def test_user_filters(self):
-        self.other.favorites.add(self.project)
-        self.project.participants.add(self.other)
-        other_project = Project.objects.create(name="Второй", owner=self.other)
-        other_project.participants.add(self.other)
-        self.client.force_login(self.other)
-        for value in ("owners-of-favorite-projects", "owners-of-participating-projects"):
-            users = self.client.get("/users/list/", {"filter": value}).context["participants"]
-            self.assertIn(self.owner, users)
-        self.client.force_login(self.owner)
-        for value in ("interested-in-my-projects", "participants-of-my-projects"):
-            users = self.client.get("/users/list/", {"filter": value}).context["participants"]
-            self.assertIn(self.other, users)
-        self.client.logout()
-        self.assertEqual(
-            self.client.get("/users/list/", {"filter": "owners-of-favorite-projects"})
-            .context["participants"]
-            .paginator.count,
-            2,
-        )
-
     def test_pagination_order_and_query_preservation(self):
         skill = Skill.objects.create(name="C++ & Django")
         for index in range(13):
-            project = Project.objects.create(name=f"Проект {index}", owner=self.owner)
-            project.skills.add(skill)
-            User.objects.create_user(f"user{index}@example.com", name="Имя", surname="Фамилия")
-        first = self.client.get("/projects/list/", {"skill": skill.name})
-        second = self.client.get("/projects/list/", {"skill": skill.name, "page": 2})
+            Project.objects.create(name=f"Проект {index}", owner=self.owner)
+            user = User.objects.create_user(
+                f"user{index}@example.com", name="Имя", surname="Фамилия"
+            )
+            user.skills.add(skill)
+        projects = self.client.get("/projects/list/").context["page_obj"]
+        self.assertEqual(len(projects), 12)
+        self.assertEqual(projects[0].name, "Проект 12")
+        self.assertEqual(len(self.client.get("/projects/list/?page=2").context["page_obj"]), 2)
+        first = self.client.get("/users/list/", {"skill": skill.name})
+        second = self.client.get("/users/list/", {"skill": skill.name, "page": 2})
         self.assertEqual(len(first.context["page_obj"]), 12)
         self.assertEqual(len(second.context["page_obj"]), 1)
-        self.assertEqual(first.context["page_obj"][0].name, "Проект 12")
+        self.assertEqual(first.context["page_obj"][0].email, "user12@example.com")
         self.assertIn("skill=C%2B%2B+%26+Django", first.context["query_prefix"])
         self.assertEqual(len(self.client.get("/users/list/").context["page_obj"]), 12)
         self.assertEqual(len(self.client.get("/users/list/?page=2").context["page_obj"]), 3)
@@ -230,19 +199,25 @@ class TeamFinderTests(TestCase):
 
     def test_skills_creation_duplicates_search_filter_and_removal(self):
         self.client.force_login(self.owner)
-        for prefix, pk in (("users", self.owner.pk), ("projects", self.project.pk)):
-            url = f"/{prefix}/{pk}/skills/add/"
-            result = self.post_json(url, {"name": "Django"}).json()
-            duplicate = self.post_json(url, {"name": "django"}).json()
-            self.assertEqual(result["id"], duplicate["id"])
-            self.assertFalse(duplicate["added"])
-            self.assertFalse(duplicate["created"])
-            self.assertEqual(self.client.get(f"/{prefix}/skills/?q=dj").json()[0]["name"], "Django")
-            page = self.client.get(f"/{prefix}/list/?skill=Django").context["page_obj"]
-            self.assertEqual(page.paginator.count, 1)
-            response = self.client.post(f"/{prefix}/{pk}/skills/{result['id']}/remove/")
-            self.assertEqual(response.status_code, 200)
-            self.assertTrue(Skill.objects.filter(pk=result["id"]).exists())
+        url = f"/users/{self.owner.pk}/skills/add/"
+        result = self.post_json(url, {"name": "Django"}).json()
+        duplicate = self.post_json(url, {"name": "django"}).json()
+        self.assertEqual(result["id"], duplicate["id"])
+        self.assertFalse(duplicate["added"])
+        self.assertFalse(duplicate["created"])
+        self.assertEqual(self.client.get("/users/skills/?q=dj").json()[0]["name"], "Django")
+        self.client.logout()
+        response = self.client.get("/users/list/?skill=Django")
+        self.assertEqual(list(response.context["page_obj"]), [self.owner])
+        self.assertContains(response, "filter-chip active")
+        self.assertContains(response, "Сбросить")
+        self.client.force_login(self.other)
+        remove_url = f"/users/{self.owner.pk}/skills/{result['id']}/remove/"
+        self.assertEqual(self.client.post(remove_url).status_code, 403)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.post(remove_url).status_code, 200)
+        self.assertTrue(Skill.objects.filter(pk=result["id"]).exists())
+        self.assertEqual(self.owner.skills.count(), 0)
         self.assertEqual(Skill.objects.count(), 1)
 
     def test_skills_limit_and_malformed_requests(self):
@@ -433,22 +408,37 @@ class TeamFinderTests(TestCase):
             user = User.objects.get(email=email)
             self.assertEqual(user.owned_projects.count(), 1)
 
-    def test_all_template_variants_render(self):
+    def test_variant_two_pages_render(self):
         self.client.force_login(self.owner)
-        for version in ("1", "2", "3", "all"):
-            templates = [dict(settings.TEMPLATES[0])]
-            folder = "templates" if version == "all" else f"templates_var{version}"
-            templates[0]["DIRS"] = [settings.BASE_DIR / folder]
-            with override_settings(TEMPLATES=templates):
-                for path in (
-                    "/projects/list/",
-                    "/users/list/",
-                    "/projects/favorites/",
-                    f"/users/{self.owner.pk}/",
-                    f"/projects/{self.project.pk}/",
-                    "/users/edit-profile/",
-                    "/users/change-password/",
-                    "/projects/create-project/",
-                ):
-                    with self.subTest(version=version, path=path):
-                        self.assertEqual(self.client.get(path).status_code, 200)
+        for path in (
+            "/projects/list/",
+            "/users/list/",
+            f"/users/{self.owner.pk}/",
+            f"/projects/{self.project.pk}/",
+            "/users/edit-profile/",
+            "/users/change-password/",
+            "/projects/create-project/",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 200)
+        profile = self.client.get(f"/users/{self.owner.pk}/")
+        self.assertContains(profile, "skills-container")
+        self.assertContains(profile, "+ Добавить навык")
+
+    def test_other_variants_are_not_exposed(self):
+        self.client.force_login(self.owner)
+        for path in (
+            "/projects/favorites/",
+            f"/projects/{self.project.pk}/toggle-favorite/",
+            "/projects/skills/",
+            f"/projects/{self.project.pk}/skills/add/",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)
+                self.assertEqual(self.client.post(path).status_code, 404)
+        for path in ("/projects/list/", f"/projects/{self.project.pk}/"):
+            response = self.client.get(path)
+            self.assertNotContains(response, "project-fav-icon")
+            self.assertNotContains(response, "Необходимые навыки")
+        response = self.client.get("/users/list/")
+        self.assertNotContains(response, "?filter=")

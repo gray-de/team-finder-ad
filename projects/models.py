@@ -27,9 +27,6 @@ class Project(models.Model):
         blank=True,
         verbose_name="Участники",
     )
-    skills = models.ManyToManyField(
-        "core.Skill", related_name="projects", blank=True, verbose_name="Необходимые навыки"
-    )
 
     class Meta:
         verbose_name = "Проект"

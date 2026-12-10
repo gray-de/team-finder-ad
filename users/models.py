@@ -60,12 +60,6 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField("Активен", default=True)
     is_staff = models.BooleanField("Администратор", default=False)
     date_joined = models.DateTimeField("Дата регистрации", default=timezone.now)
-    favorites = models.ManyToManyField(
-        "projects.Project",
-        related_name="interested_users",
-        blank=True,
-        verbose_name="Избранные проекты",
-    )
     skills = models.ManyToManyField(
         "core.Skill", related_name="users", blank=True, verbose_name="Навыки"
     )

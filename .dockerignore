@@ -2,6 +2,7 @@
 .venv
 .env
 .admin-credentials.txt
+backups
 __pycache__
 *.pyc
 media

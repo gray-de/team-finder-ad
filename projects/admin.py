@@ -6,7 +6,7 @@ from .models import Project
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
     list_display = ("name", "owner", "status", "created_at")
-    list_filter = ("status", "skills")
+    list_filter = ("status",)
     search_fields = ("name", "description", "owner__email")
     autocomplete_fields = ("owner",)
-    filter_horizontal = ("participants", "skills")
+    filter_horizontal = ("participants",)

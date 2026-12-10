@@ -17,23 +17,6 @@
         </div>
     </div>
 
-    {% if request.user.is_authenticated %}
-        <div class="participants-filter">
-            <span class="filter-label">Фильтры пользователей:</span>
-            <div class="filter-chips">
-                {% for value, label in user_filters %}
-                <a href="?filter={{ value }}"
-                   class="filter-chip {% if active_filter == value %}active{% endif %}">
-                    {{ label }}
-                </a>
-                {% endfor %}
-                {% if active_filter %}
-                <a href="/users/list" class="filter-reset">Сбросить</a>
-                {% endif %}
-            </div>
-        </div>
-    {% endif %}
-
     <div class="skills-filter">
         <span class="filter-label">Фильтр по навыкам:</span>
         <div class="filter-chips">
@@ -90,7 +73,7 @@
     </div>
     {% endif %}
     {% else %}
-    {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" empty_message="Попробуйте сбросить фильтр" button_link="/users/list" button_text="Сбросить" %}
+    {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" empty_message="Попробуйте сбросить фильтр по навыкам" button_link="/users/list" button_text="Сбросить" %}
     {% endif %}
 </div>
 {% endblock %}

@@ -7,7 +7,6 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from core.constants import UserFilter
 from core.models import Skill
 from core.views import add_skill, paginate_context, remove_skill
 
@@ -47,15 +46,6 @@ def sign_out(request):
 @require_GET
 def participants(request):
     queryset = User.objects.filter(is_active=True)
-    active_filter = request.GET.get("filter", "") if request.user.is_authenticated else ""
-    filters = {
-        UserFilter.FAVORITE_OWNERS: {"owned_projects__interested_users": request.user.pk},
-        UserFilter.PARTICIPATING_OWNERS: {"owned_projects__participants": request.user.pk},
-        UserFilter.INTERESTED_USERS: {"favorites__owner": request.user.pk},
-        UserFilter.PROJECT_PARTICIPANTS: {"participated_projects__owner": request.user.pk},
-    }
-    if active_filter in filters:
-        queryset = queryset.filter(**filters[active_filter])
     skill = request.GET.get("skill", "")
     if skill:
         queryset = queryset.filter(skills__name=skill)
@@ -63,8 +53,6 @@ def participants(request):
     context.update(
         all_skills=Skill.objects.all(),
         active_skill=skill,
-        active_filter=active_filter,
-        user_filters=UserFilter.choices,
     )
     return render(request, "users/participants.html", context)
 
