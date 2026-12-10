@@ -21,22 +21,12 @@
         <div class="participants-filter">
             <span class="filter-label">Фильтры пользователей:</span>
             <div class="filter-chips">
-                <a href="?filter=owners-of-favorite-projects"
-                   class="filter-chip {% if active_filter == 'owners-of-favorite-projects' %}active{% endif %}">
-                    Авторы избранных проектов
+                {% for value, label in user_filters %}
+                <a href="?filter={{ value }}"
+                   class="filter-chip {% if active_filter == value %}active{% endif %}">
+                    {{ label }}
                 </a>
-                <a href="?filter=owners-of-participating-projects"
-                   class="filter-chip {% if active_filter == 'owners-of-participating-projects' %}active{% endif %}">
-                    Авторы проектов, в которых я участвую
-                </a>
-                <a href="?filter=interested-in-my-projects"
-                   class="filter-chip {% if active_filter == 'interested-in-my-projects' %}active{% endif %}">
-                    Пользователи, которым нравятся мои проекты
-                </a>
-                <a href="?filter=participants-of-my-projects"
-                   class="filter-chip {% if active_filter == 'participants-of-my-projects' %}active{% endif %}">
-                    Участники моих проектов
-                </a>
+                {% endfor %}
                 {% if active_filter %}
                 <a href="/users/list" class="filter-reset">Сбросить</a>
                 {% endif %}

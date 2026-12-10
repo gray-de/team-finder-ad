@@ -345,6 +345,7 @@ class TeamFinderTests(TestCase):
             f"/admin/users/user/{self.owner.pk}/change/",
             f"/admin/users/user/{self.owner.pk}/password/",
             "/admin/projects/project/",
+            "/admin/core/skill/",
         ):
             self.assertEqual(self.client.get(path).status_code, 200, path)
         response = self.client.post(
@@ -368,6 +369,61 @@ class TeamFinderTests(TestCase):
         Skill.objects.create(name="Python")
         with self.assertRaises(IntegrityError), transaction.atomic():
             Skill.objects.create(name="python")
+
+    def test_database_rejects_equivalent_phones_and_email_without_save_hooks(self):
+        User.objects.filter(pk=self.owner.pk).update(phone="+79991234567")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            User.objects.filter(pk=self.other.pk).update(phone="89991234567")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            User.objects.filter(pk=self.other.pk).update(email="OWNER@EXAMPLE.COM")
+
+    def test_empty_post_returns_bound_forms_with_errors(self):
+        paths = ["/users/register/", "/users/login/"]
+        for path in paths:
+            with self.subTest(path=path):
+                response = self.client.post(path, {})
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["form"].is_bound)
+                self.assertTrue(response.context["form"].errors)
+        self.client.force_login(self.owner)
+        for path in (
+            "/users/edit-profile/",
+            "/users/change-password/",
+            "/projects/create-project/",
+            f"/projects/{self.project.pk}/edit/",
+        ):
+            with self.subTest(path=path):
+                response = self.client.post(path, {})
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["form"].is_bound)
+                self.assertTrue(response.context["form"].errors)
+
+    def test_model_validation_reports_profile_conflicts_and_invalid_phone(self):
+        self.owner.phone = "+79991234567"
+        self.owner.save()
+        data = {
+            "name": self.other.name,
+            "surname": self.other.surname,
+            "email": "OWNER@EXAMPLE.COM",
+            "phone": "89991234567",
+        }
+        form = ProfileForm(data, instance=self.other)
+        self.assertFalse(form.is_valid())
+        self.assertIn("email", form.errors)
+        self.assertIn("phone", form.errors)
+        data.update(email=self.other.email, phone="123")
+        form = ProfileForm(data, instance=self.other)
+        self.assertFalse(form.is_valid())
+        self.assertIn("phone", form.errors)
+
+    def test_skill_name_boundaries_and_whitespace(self):
+        self.client.force_login(self.owner)
+        url = f"/users/{self.owner.pk}/skills/add/"
+        response = self.post_json(url, {"name": "  " + "x" * 124 + "  "})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["name"], "x" * 124)
+        for data in ({"name": " "}, {"name": "x" * 125}, {"skill_id": -1}):
+            self.assertEqual(self.post_json(url, data).status_code, 400)
 
     def test_demo_seed_is_repeatable(self):
         call_command("seed_demo", verbosity=0)

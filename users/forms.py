@@ -4,7 +4,7 @@ from django.contrib.auth.forms import ReadOnlyPasswordHashField
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 
-from core.validators import normalize_phone
+from core.constants import MAX_AVATAR_BYTES
 
 from .models import User
 
@@ -15,12 +15,6 @@ class RegistrationForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ("name", "surname", "email", "password")
-
-    def clean_email(self):
-        email = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise ValidationError("Этот email уже зарегистрирован.")
-        return email
 
     def clean(self):
         data = super().clean()
@@ -64,28 +58,16 @@ class LoginForm(forms.Form):
 
 
 class ProfileForm(forms.ModelForm):
-    phone = forms.CharField(label="Телефон", max_length=12)
+    phone = User._meta.get_field("phone").formfield(required=True)
 
     class Meta:
         model = User
         fields = ("name", "surname", "email", "avatar", "about", "phone", "github_url")
         widgets = {"avatar": forms.FileInput(), "about": forms.Textarea(attrs={"rows": 4})}
 
-    def clean_email(self):
-        email = self.cleaned_data["email"].lower()
-        if User.objects.exclude(pk=self.instance.pk).filter(email__iexact=email).exists():
-            raise ValidationError("Этот email уже зарегистрирован.")
-        return email
-
-    def clean_phone(self):
-        phone = normalize_phone(self.cleaned_data.get("phone"))
-        if phone and User.objects.exclude(pk=self.instance.pk).filter(phone=phone).exists():
-            raise ValidationError("Этот телефон уже используется.")
-        return phone
-
     def clean_avatar(self):
         avatar = self.cleaned_data.get("avatar")
-        if isinstance(avatar, UploadedFile) and avatar.size > 5 * 1024 * 1024:
+        if isinstance(avatar, UploadedFile) and avatar.size > MAX_AVATAR_BYTES:
             raise ValidationError("Размер аватара не должен превышать 5 МБ.")
         return avatar
 
