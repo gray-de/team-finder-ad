@@ -6,12 +6,12 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('projects', '0003_alter_project_options_alter_project_participants_and_more'),
+        ("projects", "0003_alter_project_options_alter_project_participants_and_more"),
     ]
 
     operations = [
         migrations.RemoveField(
-            model_name='project',
-            name='skills',
+            model_name="project",
+            name="skills",
         ),
     ]

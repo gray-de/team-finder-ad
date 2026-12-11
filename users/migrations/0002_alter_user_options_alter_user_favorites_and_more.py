@@ -8,39 +8,65 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('auth', '0012_alter_user_first_name_max_length'),
-        ('core', '0002_alter_skill_options'),
-        ('projects', '0003_alter_project_options_alter_project_participants_and_more'),
-        ('users', '0001_initial'),
+        ("auth", "0012_alter_user_first_name_max_length"),
+        ("core", "0002_alter_skill_options"),
+        ("projects", "0003_alter_project_options_alter_project_participants_and_more"),
+        ("users", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='user',
-            options={'ordering': ('-date_joined', '-pk'), 'verbose_name': 'Пользователь', 'verbose_name_plural': 'Пользователи'},
+            name="user",
+            options={
+                "ordering": ("-date_joined", "-pk"),
+                "verbose_name": "Пользователь",
+                "verbose_name_plural": "Пользователи",
+            },
         ),
         migrations.AlterField(
-            model_name='user',
-            name='favorites',
-            field=models.ManyToManyField(blank=True, related_name='interested_users', to='projects.project', verbose_name='Избранные проекты'),
+            model_name="user",
+            name="favorites",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="interested_users",
+                to="projects.project",
+                verbose_name="Избранные проекты",
+            ),
         ),
         migrations.AlterField(
-            model_name='user',
-            name='phone',
-            field=models.CharField(blank=True, max_length=12, null=True, unique=True, validators=[core.validators.normalize_phone], verbose_name='Телефон'),
+            model_name="user",
+            name="phone",
+            field=models.CharField(
+                blank=True,
+                max_length=12,
+                null=True,
+                unique=True,
+                validators=[core.validators.normalize_phone],
+                verbose_name="Телефон",
+            ),
         ),
         migrations.AlterField(
-            model_name='user',
-            name='skills',
-            field=models.ManyToManyField(blank=True, related_name='users', to='core.skill', verbose_name='Навыки'),
+            model_name="user",
+            name="skills",
+            field=models.ManyToManyField(
+                blank=True, related_name="users", to="core.skill", verbose_name="Навыки"
+            ),
         ),
         migrations.AddConstraint(
-            model_name='user',
-            constraint=models.UniqueConstraint(django.db.models.functions.text.Right('phone', 10), name='user_phone_subscriber_unique', violation_error_message='Этот телефон уже используется.'),
+            model_name="user",
+            constraint=models.UniqueConstraint(
+                django.db.models.functions.text.Right("phone", 10),
+                name="user_phone_subscriber_unique",
+                violation_error_message="Этот телефон уже используется.",
+            ),
         ),
         migrations.AlterConstraint(
-            model_name='user',
-            name='user_email_ci_unique',
-            constraint=models.UniqueConstraint(django.db.models.functions.text.Lower('email'), name='user_email_ci_unique', violation_error_message='Этот email уже зарегистрирован.'),
+            model_name="user",
+            name="user_email_ci_unique",
+            constraint=models.UniqueConstraint(
+                django.db.models.functions.text.Lower("email"),
+                name="user_email_ci_unique",
+                violation_error_message="Этот email уже зарегистрирован.",
+            ),
         ),
     ]
