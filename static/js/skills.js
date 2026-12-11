@@ -30,6 +30,8 @@
     input.addEventListener("input", () => {
       const q = input.value.trim();
       clearTimeout(t);
+      suggestions.innerHTML = "";
+      suggestions.classList.add("hidden");
       if (!q) {
         suggestions.classList.add("hidden");
         suggestions.innerHTML = "";
@@ -39,6 +41,7 @@
         const res = await fetch(`${skillsUrl}?q=${encodeURIComponent(q)}`);
         if (!res.ok) return;
         const data = await res.json();
+        if (input.value.trim() !== q || inputWrapper.classList.contains("hidden")) return;
 
         suggestions.innerHTML = "";
         data.forEach(s => {
@@ -80,12 +83,7 @@
         const q = input.value.trim();
         if (!q) return;
 
-        const first = suggestions.querySelector("li");
-        if (first && first.dataset.id) {
-          await addSkillById(first.dataset.id);
-        } else {
-          await addSkillByName(q);
-        }
+        await addSkillByName(q);
         hideInput();
       }
       if (e.key === "Escape") {
@@ -96,6 +94,7 @@
     input.addEventListener("blur", () => setTimeout(hideInput, 120));
 
     function hideInput() {
+      clearTimeout(t);
       inputWrapper.classList.add("hidden");
       suggestions.classList.add("hidden");
       addBtn.classList.remove("hidden");

@@ -70,10 +70,13 @@ def toggle_participate(request, pk):
 
 @login_required
 @require_POST
+@transaction.atomic
 def complete(request, pk):
-    project = get_object_or_404(Project, pk=pk)
+    project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
     if project.owner_id != request.user.pk:
         return HttpResponseForbidden()
+    if project.status != Project.Status.OPEN:
+        return JsonResponse({"error": "Проект уже завершён."}, status=400)
     project.status = Project.Status.CLOSED
     project.save(update_fields=["status"])
     return JsonResponse({"status": "ok", "project_status": Project.Status.CLOSED})

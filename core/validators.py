@@ -9,8 +9,14 @@ from .constants import PHONE_SUBSCRIBER_LENGTH
 
 def validate_github(value):
     URLValidator(schemes=["http", "https"])(value)
-    url = urlsplit(value)
-    if url.hostname != "github.com" or url.username or url.password or url.port:
+    try:
+        url = urlsplit(value)
+        valid = url.hostname == "github.com" and not (
+            url.username or url.password or url.port is not None
+        )
+    except ValueError as error:
+        raise ValidationError("Укажите ссылку на github.com.") from error
+    if not valid:
         raise ValidationError("Укажите ссылку на github.com.")
 
 
