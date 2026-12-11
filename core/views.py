@@ -13,7 +13,11 @@ def paginate_context(request, queryset, name):
     page = Paginator(queryset, PAGE_SIZE).get_page(request.GET.get("page", FIRST_PAGE))
     query = request.GET.copy()
     query.pop("page", None)
-    return {name: page, "page_obj": page, "query_prefix": query.urlencode() + "&" if query else ""}
+    return {
+        name: page,
+        "page_obj": page,
+        "query_prefix": query.urlencode() + "&" if query else "",
+    }
 
 
 def skill_suggestions(request):
@@ -37,7 +41,9 @@ def add_skill(request, target):
     skill = form.cleaned_data["skill_id"]
     if skill is None:
         name = form.cleaned_data["name"]
-        skill, created = Skill.objects.get_or_create(name__iexact=name, defaults={"name": name})
+        skill, created = Skill.objects.get_or_create(
+            name__iexact=name, defaults={"name": name}
+        )
     added = not target.skills.filter(pk=skill.pk).exists()
     target.skills.add(skill)
     return JsonResponse(

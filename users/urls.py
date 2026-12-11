@@ -16,5 +16,9 @@ urlpatterns = [
     path("skills/", require_GET(skill_suggestions), name="skills"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/skills/add/", views.skill_add, name="skill_add"),
-    path("<int:pk>/skills/<int:skill_id>/remove/", views.skill_remove, name="skill_remove"),
+    path(
+        "<int:pk>/skills/<int:skill_id>/remove/",
+        views.skill_remove,
+        name="skill_remove",
+    ),
 ]

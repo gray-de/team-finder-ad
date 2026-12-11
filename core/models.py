@@ -11,7 +11,9 @@ class Skill(models.Model):
         verbose_name = "Навык"
         verbose_name_plural = "Навыки"
         ordering = ("name",)
-        constraints = [models.UniqueConstraint(Lower("name"), name="skill_name_ci_unique")]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="skill_name_ci_unique")
+        ]
 
     def __str__(self):
         return self.name

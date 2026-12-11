@@ -108,11 +108,15 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def generate_avatar(self):
         color = AVATAR_COLORS[
-            int(hashlib.sha256(self.email.encode()).hexdigest(), 16) % len(AVATAR_COLORS)
+            int(hashlib.sha256(self.email.encode()).hexdigest(), 16)
+            % len(AVATAR_COLORS)
         ]
         picture = Image.new("RGB", (AVATAR_SIZE, AVATAR_SIZE), color)
         font = ImageFont.truetype(
-            str(settings.BASE_DIR / "static/fonts/Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"),
+            str(
+                settings.BASE_DIR
+                / "static/fonts/Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
+            ),
             AVATAR_FONT_SIZE,
         )
         ImageDraw.Draw(picture).text(
@@ -124,4 +128,6 @@ class User(AbstractBaseUser, PermissionsMixin):
         )
         output = BytesIO()
         picture.save(output, format="PNG")
-        self.avatar.save(f"{uuid.uuid4()}.png", ContentFile(output.getvalue()), save=False)
+        self.avatar.save(
+            f"{uuid.uuid4()}.png", ContentFile(output.getvalue()), save=False
+        )

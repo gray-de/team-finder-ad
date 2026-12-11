@@ -30,18 +30,23 @@ class Migration(migrations.Migration):
             model_name="project",
             name="participants",
             field=models.ManyToManyField(
-                blank=True, related_name="participated_projects", to=settings.AUTH_USER_MODEL
+                blank=True,
+                related_name="participated_projects",
+                to=settings.AUTH_USER_MODEL,
             ),
         ),
         migrations.AddField(
             model_name="project",
             name="skills",
-            field=models.ManyToManyField(blank=True, related_name="projects", to="core.skill"),
+            field=models.ManyToManyField(
+                blank=True, related_name="projects", to="core.skill"
+            ),
         ),
         migrations.AddConstraint(
             model_name="project",
             constraint=models.CheckConstraint(
-                condition=models.Q(("status__in", ["open", "closed"])), name="project_valid_status"
+                condition=models.Q(("status__in", ["open", "closed"])),
+                name="project_valid_status",
             ),
         ),
     ]

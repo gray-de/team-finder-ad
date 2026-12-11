@@ -39,9 +39,13 @@ def edit(request, pk=None):
     project = get_object_or_404(Project, pk=pk) if pk else None
     if project and project.owner_id != request.user.pk:
         return HttpResponseForbidden()
-    form = ProjectForm(request.POST if request.method == "POST" else None, instance=project)
+    form = ProjectForm(
+        request.POST if request.method == "POST" else None, instance=project
+    )
     if request.method != "POST" or not form.is_valid():
-        return render(request, "projects/create-project.html", {"form": form, "is_edit": bool(pk)})
+        return render(
+            request, "projects/create-project.html", {"form": form, "is_edit": bool(pk)}
+        )
     with transaction.atomic():
         saved = form.save(commit=False)
         if project is None:

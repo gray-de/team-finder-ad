@@ -63,7 +63,10 @@ class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ("name", "surname", "email", "avatar", "about", "phone", "github_url")
-        widgets = {"avatar": forms.FileInput(), "about": forms.Textarea(attrs={"rows": 4})}
+        widgets = {
+            "avatar": forms.FileInput(),
+            "about": forms.Textarea(attrs={"rows": 4}),
+        }
 
     def clean_avatar(self):
         avatar = self.cleaned_data.get("avatar")

@@ -11,7 +11,9 @@ DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in config("DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1,[::1]").split(",")
+    for host in config(
+        "DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1,[::1]"
+    ).split(",")
     if host.strip()
 ]
 AUTH_USER_MODEL = "users.User"
@@ -78,16 +80,26 @@ if not DEBUG:
     AUTH_PASSWORD_VALIDATORS.extend(
         [
             {
-                "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+                "NAME": (
+                    "django.contrib.auth.password_validation."
+                    "UserAttributeSimilarityValidator"
+                ),
             },
             {
-                "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+                "NAME": (
+                    "django.contrib.auth.password_validation." "MinimumLengthValidator"
+                ),
             },
             {
-                "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+                "NAME": (
+                    "django.contrib.auth.password_validation." "CommonPasswordValidator"
+                ),
             },
             {
-                "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+                "NAME": (
+                    "django.contrib.auth.password_validation."
+                    "NumericPasswordValidator"
+                ),
             },
         ]
     )

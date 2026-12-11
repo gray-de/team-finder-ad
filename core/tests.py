@@ -107,7 +107,9 @@ class ApplicationTests(TestCase):
 
     def test_root_redirect(self):
         self.assertRedirects(self.client.get("/"), reverse("projects:list"))
-        self.assertRedirects(self.client.get("/project/list/"), reverse("projects:list"))
+        self.assertRedirects(
+            self.client.get("/project/list/"), reverse("projects:list")
+        )
 
     def test_anonymous_cannot_change_content(self):
         paths = (
@@ -131,7 +133,12 @@ class ApplicationTests(TestCase):
     def test_registration_hashes_password_generates_avatar_and_redirects_to_login(self):
         response = self.client.post(
             reverse("users:register"),
-            {"name": "Ольга", "surname": "Тест", "email": "NEW@EXAMPLE.COM", "password": "abc123"},
+            {
+                "name": "Ольга",
+                "surname": "Тест",
+                "email": "NEW@EXAMPLE.COM",
+                "password": "abc123",
+            },
         )
         self.assertRedirects(response, reverse("users:login"))
         user = User.objects.get(email="new@example.com")
@@ -140,7 +147,10 @@ class ApplicationTests(TestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_invalid_and_empty_registration(self):
-        for payload in ({}, {"name": "A", "surname": "B", "email": "bad", "password": "x"}):
+        for payload in (
+            {},
+            {"name": "A", "surname": "B", "email": "bad", "password": "x"},
+        ):
             with self.subTest(payload=payload):
                 response = self.client.post(reverse("users:register"), payload)
                 self.assertEqual(response.status_code, 200)
@@ -149,14 +159,20 @@ class ApplicationTests(TestCase):
 
     def test_duplicate_email_is_form_error(self):
         form = RegistrationForm(
-            {"name": "A", "surname": "B", "email": self.owner.email.upper(), "password": "x"}
+            {
+                "name": "A",
+                "surname": "B",
+                "email": self.owner.email.upper(),
+                "password": "x",
+            }
         )
         self.assertFalse(form.is_valid())
         self.assertTrue(form.errors)
 
     def test_login_is_case_insensitive(self):
         response = self.client.post(
-            reverse("users:login"), {"email": self.owner.email.upper(), "password": "test-password"}
+            reverse("users:login"),
+            {"email": self.owner.email.upper(), "password": "test-password"},
         )
         self.assertRedirects(response, reverse("projects:list"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.owner.pk)
@@ -167,7 +183,8 @@ class ApplicationTests(TestCase):
         for password in ("wrong", "test-password"):
             with self.subTest(password=password):
                 response = self.client.post(
-                    reverse("users:login"), {"email": self.owner.email, "password": password}
+                    reverse("users:login"),
+                    {"email": self.owner.email, "password": password},
                 )
                 self.assertTrue(response.context["form"].non_field_errors())
                 self.assertNotIn("_auth_user_id", self.client.session)
@@ -188,7 +205,9 @@ class ApplicationTests(TestCase):
     def test_logout_requires_post(self):
         self.sign_in()
         self.assertEqual(self.client.get(reverse("users:logout")).status_code, 405)
-        self.assertRedirects(self.client.post(reverse("users:logout")), reverse("projects:list"))
+        self.assertRedirects(
+            self.client.post(reverse("users:logout")), reverse("projects:list")
+        )
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_profile_controls_are_owner_only(self):
@@ -204,7 +223,9 @@ class ApplicationTests(TestCase):
     def test_profile_change_is_saved_only_on_post(self):
         self.sign_in()
         url = reverse("users:edit_profile")
-        self.assertEqual(self.client.get(url).context["form"].instance.pk, self.owner.pk)
+        self.assertEqual(
+            self.client.get(url).context["form"].instance.pk, self.owner.pk
+        )
         response = self.client.post(
             url,
             {
@@ -229,15 +250,29 @@ class ApplicationTests(TestCase):
         for phone in ("invalid", "89991234567", "+79991234567", ""):
             with self.subTest(phone=phone):
                 form = ProfileForm(
-                    {"name": "Анна", "surname": "Автор", "email": self.owner.email, "phone": phone},
+                    {
+                        "name": "Анна",
+                        "surname": "Автор",
+                        "email": self.owner.email,
+                        "phone": phone,
+                    },
                     instance=self.owner,
                 )
                 self.assertFalse(form.is_valid())
 
     def test_avatar_rejects_non_image(self):
         form = ProfileForm(
-            {"name": "A", "surname": "B", "email": self.owner.email, "phone": "89991234567"},
-            {"avatar": SimpleUploadedFile("fake.png", b"not an image", content_type="image/png")},
+            {
+                "name": "A",
+                "surname": "B",
+                "email": self.owner.email,
+                "phone": "89991234567",
+            },
+            {
+                "avatar": SimpleUploadedFile(
+                    "fake.png", b"not an image", content_type="image/png"
+                )
+            },
             instance=self.owner,
         )
         self.assertFalse(form.is_valid())
@@ -256,7 +291,9 @@ class ApplicationTests(TestCase):
         self.assertRedirects(response, reverse("users:detail", args=[self.owner.pk]))
         self.owner.refresh_from_db()
         self.assertTrue(self.owner.check_password("new-password"))
-        self.assertEqual(self.client.get(reverse("users:edit_profile")).status_code, 200)
+        self.assertEqual(
+            self.client.get(reverse("users:edit_profile")).status_code, 200
+        )
 
     def test_password_change_rejects_wrong_old_or_mismatched_new(self):
         self.sign_in()
@@ -264,7 +301,11 @@ class ApplicationTests(TestCase):
             with self.subTest(old=old):
                 response = self.client.post(
                     reverse("users:change_password"),
-                    {"old_password": old, "new_password1": "new", "new_password2": confirmation},
+                    {
+                        "old_password": old,
+                        "new_password1": "new",
+                        "new_password2": confirmation,
+                    },
                 )
                 self.assertTrue(response.context["form"].errors)
         self.owner.refresh_from_db()
@@ -274,7 +315,12 @@ class ApplicationTests(TestCase):
         self.sign_in()
         response = self.client.post(
             reverse("projects:create"),
-            {"name": "New", "description": "Text", "status": "open", "owner": self.other.pk},
+            {
+                "name": "New",
+                "description": "Text",
+                "status": "open",
+                "owner": self.other.pk,
+            },
         )
         project = Project.objects.get(name="New")
         self.assertRedirects(response, reverse("projects:detail", args=[project.pk]))
@@ -288,7 +334,11 @@ class ApplicationTests(TestCase):
             {"name": "x" * 201, "status": "open"},
             {"name": "A", "status": "unknown"},
             {"name": "A", "status": "open", "github_url": "https://evil.example/repo"},
-            {"name": "A", "status": "open", "github_url": "https://github.com:99999/repo"},
+            {
+                "name": "A",
+                "status": "open",
+                "github_url": "https://github.com:99999/repo",
+            },
         ):
             with self.subTest(payload=payload):
                 self.assertFalse(ProjectForm(payload).is_valid())
@@ -300,7 +350,9 @@ class ApplicationTests(TestCase):
         self.assertTrue(response.context["is_edit"])
         self.assertEqual(response.context["form"].initial["name"], self.project.name)
         response = self.client.post(url, {"name": "Changed", "status": "closed"})
-        self.assertRedirects(response, reverse("projects:detail", args=[self.project.pk]))
+        self.assertRedirects(
+            response, reverse("projects:detail", args=[self.project.pk])
+        )
         self.project.refresh_from_db()
         self.assertEqual(self.project.name, "Changed")
         self.assertEqual(self.project.owner, self.owner)
@@ -320,7 +372,9 @@ class ApplicationTests(TestCase):
 
     def test_complete_project(self):
         self.sign_in()
-        response = self.client.post(reverse("projects:complete", args=[self.project.pk]))
+        response = self.client.post(
+            reverse("projects:complete", args=[self.project.pk])
+        )
         self.assertEqual(response.json(), {"status": "ok", "project_status": "closed"})
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, "closed")
@@ -330,7 +384,10 @@ class ApplicationTests(TestCase):
         self.project.status = "closed"
         self.project.save()
         self.assertEqual(
-            self.client.post(reverse("projects:complete", args=[self.project.pk])).status_code, 400
+            self.client.post(
+                reverse("projects:complete", args=[self.project.pk])
+            ).status_code,
+            400,
         )
 
     def test_participation_toggle(self):
@@ -343,7 +400,9 @@ class ApplicationTests(TestCase):
 
     def test_owner_cannot_leave_project(self):
         self.sign_in()
-        response = self.client.post(reverse("projects:toggle_participate", args=[self.project.pk]))
+        response = self.client.post(
+            reverse("projects:toggle_participate", args=[self.project.pk])
+        )
         self.assertEqual(response.status_code, 400)
         self.assertTrue(self.project.participants.filter(pk=self.owner.pk).exists())
 
@@ -365,13 +424,17 @@ class ApplicationTests(TestCase):
             ("users:skill_remove", [self.owner.pk, self.skill.pk]),
         ):
             with self.subTest(name=name):
-                self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 405)
+                self.assertEqual(
+                    self.client.get(reverse(name, args=args)).status_code, 405
+                )
 
     def test_missing_objects_return_404(self):
         self.sign_in()
         for name in ("projects:detail", "projects:edit", "users:detail"):
             with self.subTest(name=name):
-                self.assertEqual(self.client.get(reverse(name, args=[999999])).status_code, 404)
+                self.assertEqual(
+                    self.client.get(reverse(name, args=[999999])).status_code, 404
+                )
 
     def test_skills_suggestions_are_public_sorted_prefix_limited(self):
         Skill.objects.bulk_create([Skill(name=f"Py{i:02}") for i in range(15)])
@@ -441,7 +504,9 @@ class ApplicationTests(TestCase):
         self.assertContains(response, "Сбросить")
         self.assertEqual(
             len(
-                self.client.get(reverse("users:list"), {"skill": "python"}).context["participants"]
+                self.client.get(reverse("users:list"), {"skill": "python"}).context[
+                    "participants"
+                ]
             ),
             0,
         )
@@ -455,7 +520,12 @@ class ApplicationTests(TestCase):
         expected = list(Project.objects.order_by("-created_at", "-pk")[:12])
         self.assertQuerySetEqual(response.context["projects"], expected)
         self.assertEqual(
-            len(self.client.get(reverse("projects:list"), {"page": 2}).context["projects"]), 2
+            len(
+                self.client.get(reverse("projects:list"), {"page": 2}).context[
+                    "projects"
+                ]
+            ),
+            2,
         )
         self.assertEqual(
             self.client.get(reverse("projects:list"), {"page": "bad"}).status_code, 200
@@ -463,7 +533,9 @@ class ApplicationTests(TestCase):
 
     def test_user_pagination_preserves_skill_filter(self):
         for i in range(12):
-            user = User.objects.create_user(f"user{i}@example.com", name="A", surname="B")
+            user = User.objects.create_user(
+                f"user{i}@example.com", name="A", surname="B"
+            )
             user.skills.add(self.skill)
         response = self.client.get(reverse("users:list"), {"skill": "Python"})
         self.assertEqual(len(response.context["participants"]), 12)
@@ -524,12 +596,19 @@ class ApplicationTests(TestCase):
             ("admin:projects_project_change", [self.project.pk]),
         ):
             with self.subTest(name=name):
-                self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200)
+                self.assertEqual(
+                    self.client.get(reverse(name, args=args)).status_code, 200
+                )
 
     def test_registration_name_limits(self):
         for field in ("name", "surname"):
             with self.subTest(field=field):
-                data = {"name": "A", "surname": "B", "email": "new@example.com", "password": "x"}
+                data = {
+                    "name": "A",
+                    "surname": "B",
+                    "email": "new@example.com",
+                    "password": "x",
+                }
                 data[field] = "x" * 125
                 form = RegistrationForm(data)
                 self.assertFalse(form.is_valid())
@@ -569,7 +648,8 @@ class ApplicationTests(TestCase):
         self.owner.is_active = False
         self.owner.save(update_fields=["is_active"])
         self.assertEqual(
-            self.client.get(reverse("users:detail", args=[self.owner.pk])).status_code, 404
+            self.client.get(reverse("users:detail", args=[self.owner.pk])).status_code,
+            404,
         )
 
     def test_database_rejects_unknown_project_status(self):
@@ -585,7 +665,8 @@ class ApplicationTests(TestCase):
         initial = (User.objects.count(), Project.objects.count(), Skill.objects.count())
         call_command("seed_demo", stdout=output)
         self.assertEqual(
-            initial, (User.objects.count(), Project.objects.count(), Skill.objects.count())
+            initial,
+            (User.objects.count(), Project.objects.count(), Skill.objects.count()),
         )
         anna.refresh_from_db()
         self.assertTrue(anna.check_password("my-custom-password"))

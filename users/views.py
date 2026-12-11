@@ -25,7 +25,9 @@ def register(request):
 
 @require_http_methods(["GET", "POST"])
 def sign_in(request):
-    form = LoginForm(request.POST if request.method == "POST" else None, request=request)
+    form = LoginForm(
+        request.POST if request.method == "POST" else None, request=request
+    )
     if request.method != "POST" or not form.is_valid():
         return render(request, "users/login.html", {"form": form})
     login(request, form.user)
@@ -85,7 +87,9 @@ def edit_profile(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def change_password(request):
-    form = PasswordChangeForm(request.user, request.POST if request.method == "POST" else None)
+    form = PasswordChangeForm(
+        request.user, request.POST if request.method == "POST" else None
+    )
     if request.method != "POST" or not form.is_valid():
         return render(request, "users/change_password.html", {"form": form})
     user = form.save()

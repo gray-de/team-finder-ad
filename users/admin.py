@@ -30,7 +30,15 @@ class UserAdmin(BaseUserAdmin):
         ),
         (
             "Доступ",
-            {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
         ),
         ("Даты", {"fields": ("date_joined", "last_login")}),
     )

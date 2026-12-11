@@ -7,12 +7,20 @@ from users.models import User
 
 
 class Command(BaseCommand):
-    help = "Создаёт три демонстрационных аккаунта и проекты, не меняя существующие пароли."
+    help = (
+        "Создаёт три демонстрационных аккаунта и проекты, не меняя существующие пароли."
+    )
 
     @transaction.atomic
     def handle(self, *args, **options):
         profiles = [
-            ("anna@example.com", "Анна", "Соколова", "Карта городских прогулок", "Python"),
+            (
+                "anna@example.com",
+                "Анна",
+                "Соколова",
+                "Карта городских прогулок",
+                "Python",
+            ),
             ("ivan@example.com", "Иван", "Петров", "Трекер привычек", "Django"),
             ("maria@example.com", "Мария", "Орлова", "Обмен книгами", "JavaScript"),
         ]
@@ -34,7 +42,9 @@ class Command(BaseCommand):
                 owner=user,
                 name=title,
                 defaults={
-                    "description": "Ищем единомышленников для разработки полезного pet-проекта.",
+                    "description": (
+                        "Ищем единомышленников для разработки " "полезного pet-проекта."
+                    ),
                     "github_url": "https://github.com/gray-de/team-finder-ad",
                 },
             )
@@ -42,4 +52,6 @@ class Command(BaseCommand):
             users.append(user)
             projects.append(project)
         projects[1].participants.add(users[0])
-        self.stdout.write(self.style.SUCCESS("Демо готово: три пользователя, три проекта."))
+        self.stdout.write(
+            self.style.SUCCESS("Демо готово: три пользователя, три проекта.")
+        )
