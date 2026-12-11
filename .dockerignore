@@ -7,4 +7,4 @@ __pycache__
 *.pyc
 media
 staticfiles
-.ruff_cache
+.*_cache

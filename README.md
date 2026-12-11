@@ -82,9 +82,19 @@ docker compose exec web python manage.py test --noinput
 node --test tests/skills.test.cjs
 ```
 
-Для проверки Python-кода установите Ruff в окружение разработки и выполните
-`ruff check .` и `ruff format --check .`. Настройки хранятся в `ruff.toml`;
-автоматически сгенерированные миграции исключены из проверки стиля.
+Для форматирования Python-кода используется Black с длиной строки 88 символов.
+Настройки хранятся в `pyproject.toml`; миграции также проверяются.
+Используйте Python 3.12.6 или новее в ветке 3.12: версия 3.12.5 несовместима
+с проверкой AST в Black.
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m black .
+python -m black --check .
+```
+
+Команда `black .` изменяет оформление файлов, а `black --check .` только проверяет
+его и возвращает ненулевой код завершения, если требуется форматирование.
 
 ## Разработка без контейнера приложения
 

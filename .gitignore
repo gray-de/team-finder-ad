@@ -146,7 +146,8 @@ dmypy.json
 # Visual Studio Code
 .vscode/
 
-# Ruff stuff:
-.ruff_cache/
 
 *.Identifier
+
+# Local tool caches
+.*_cache/
