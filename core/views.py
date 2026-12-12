@@ -1,23 +1,11 @@
 import json
+from http import HTTPStatus
 
-from django.core.paginator import Paginator
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 
-from .constants import FIRST_PAGE, PAGE_SIZE, SKILL_SUGGESTION_LIMIT
+from .constants import SKILL_SUGGESTION_LIMIT
 from .forms import SkillSelectionForm
 from .models import Skill
-
-
-def paginate_context(request, queryset, name):
-    page = Paginator(queryset, PAGE_SIZE).get_page(request.GET.get("page", FIRST_PAGE))
-    query = request.GET.copy()
-    query.pop("page", None)
-    return {
-        name: page,
-        "page_obj": page,
-        "query_prefix": query.urlencode() + "&" if query else "",
-    }
 
 
 def skill_suggestions(request):
@@ -31,12 +19,16 @@ def add_skill(request, target):
     try:
         data = json.loads(request.body)
     except (ValueError, UnicodeDecodeError):
-        return JsonResponse({"error": "Некорректный JSON."}, status=400)
+        return JsonResponse(
+            {"error": "Некорректный JSON."}, status=HTTPStatus.BAD_REQUEST
+        )
     if not isinstance(data, dict):
-        return JsonResponse({"error": "Ожидается JSON-объект."}, status=400)
+        return JsonResponse(
+            {"error": "Ожидается JSON-объект."}, status=HTTPStatus.BAD_REQUEST
+        )
     form = SkillSelectionForm(data)
     if not form.is_valid():
-        return JsonResponse({"errors": form.errors}, status=400)
+        return JsonResponse({"errors": form.errors}, status=HTTPStatus.BAD_REQUEST)
     created = False
     skill = form.cleaned_data["skill_id"]
     if skill is None:
@@ -58,6 +50,8 @@ def add_skill(request, target):
 
 
 def remove_skill(target, skill_id):
-    skill = get_object_or_404(target.skills, pk=skill_id)
+    skill = target.skills.filter(pk=skill_id).first()
+    if skill is None:
+        return JsonResponse({"error": "Навык не найден."}, status=HTTPStatus.NOT_FOUND)
     target.skills.remove(skill)
     return JsonResponse({"status": "ok"})

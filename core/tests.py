@@ -1,5 +1,6 @@
 import json
 import tempfile
+from http import HTTPStatus
 from io import StringIO
 
 from django.core.exceptions import ValidationError
@@ -102,7 +103,7 @@ class ApplicationTests(TestCase):
         for name, args, template in pages:
             with self.subTest(page=name):
                 response = self.client.get(reverse(name, args=args))
-                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.status_code, HTTPStatus.OK)
                 self.assertTemplateUsed(response, template)
 
     def test_root_redirect(self):
@@ -125,7 +126,7 @@ class ApplicationTests(TestCase):
         for path in paths:
             with self.subTest(path=path):
                 response = self.client.post(path, {})
-                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.status_code, HTTPStatus.FOUND)
                 self.assertTrue(response.url.startswith(reverse("users:login")))
         self.assertEqual(Project.objects.count(), 1)
         self.assertEqual(self.owner.skills.count(), 1)
@@ -153,7 +154,7 @@ class ApplicationTests(TestCase):
         ):
             with self.subTest(payload=payload):
                 response = self.client.post(reverse("users:register"), payload)
-                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.status_code, HTTPStatus.OK)
                 self.assertTrue(response.context["form"].errors)
         self.assertEqual(User.objects.count(), 2)
 
@@ -204,7 +205,10 @@ class ApplicationTests(TestCase):
 
     def test_logout_requires_post(self):
         self.sign_in()
-        self.assertEqual(self.client.get(reverse("users:logout")).status_code, 405)
+        self.assertEqual(
+            self.client.get(reverse("users:logout")).status_code,
+            HTTPStatus.METHOD_NOT_ALLOWED,
+        )
         self.assertRedirects(
             self.client.post(reverse("users:logout")), reverse("projects:list")
         )
@@ -292,7 +296,7 @@ class ApplicationTests(TestCase):
         self.owner.refresh_from_db()
         self.assertTrue(self.owner.check_password("new-password"))
         self.assertEqual(
-            self.client.get(reverse("users:edit_profile")).status_code, 200
+            self.client.get(reverse("users:edit_profile")).status_code, HTTPStatus.OK
         )
 
     def test_password_change_rejects_wrong_old_or_mismatched_new(self):
@@ -365,7 +369,7 @@ class ApplicationTests(TestCase):
                     reverse("projects:" + action, args=[self.project.pk]),
                     {"name": "Hacked", "status": "closed"},
                 )
-                self.assertEqual(response.status_code, 403)
+                self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, "open")
         self.assertEqual(self.project.name, "Pet project")
@@ -387,7 +391,7 @@ class ApplicationTests(TestCase):
             self.client.post(
                 reverse("projects:complete", args=[self.project.pk])
             ).status_code,
-            400,
+            HTTPStatus.BAD_REQUEST,
         )
 
     def test_participation_toggle(self):
@@ -403,7 +407,7 @@ class ApplicationTests(TestCase):
         response = self.client.post(
             reverse("projects:toggle_participate", args=[self.project.pk])
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
         self.assertTrue(self.project.participants.filter(pk=self.owner.pk).exists())
 
     def test_closed_project_cannot_be_joined_but_can_be_left(self):
@@ -411,7 +415,7 @@ class ApplicationTests(TestCase):
         self.project.status = "closed"
         self.project.save()
         url = reverse("projects:toggle_participate", args=[self.project.pk])
-        self.assertEqual(self.client.post(url).status_code, 400)
+        self.assertEqual(self.client.post(url).status_code, HTTPStatus.BAD_REQUEST)
         self.project.participants.add(self.other)
         self.assertFalse(self.client.post(url).json()["participant"])
 
@@ -425,7 +429,8 @@ class ApplicationTests(TestCase):
         ):
             with self.subTest(name=name):
                 self.assertEqual(
-                    self.client.get(reverse(name, args=args)).status_code, 405
+                    self.client.get(reverse(name, args=args)).status_code,
+                    HTTPStatus.METHOD_NOT_ALLOWED,
                 )
 
     def test_missing_objects_return_404(self):
@@ -433,17 +438,21 @@ class ApplicationTests(TestCase):
         for name in ("projects:detail", "projects:edit", "users:detail"):
             with self.subTest(name=name):
                 self.assertEqual(
-                    self.client.get(reverse(name, args=[999999])).status_code, 404
+                    self.client.get(reverse(name, args=[999999])).status_code,
+                    HTTPStatus.NOT_FOUND,
                 )
 
     def test_skills_suggestions_are_public_sorted_prefix_limited(self):
         Skill.objects.bulk_create([Skill(name=f"Py{i:02}") for i in range(15)])
         Skill.objects.create(name="NotPy")
         response = self.client.get(reverse("users:skills"), {"q": "py"})
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         names = [item["name"] for item in response.json()]
         self.assertEqual(names, [f"Py{i:02}" for i in range(10)])
-        self.assertEqual(self.client.post(reverse("users:skills")).status_code, 405)
+        self.assertEqual(
+            self.client.post(reverse("users:skills")).status_code,
+            HTTPStatus.METHOD_NOT_ALLOWED,
+        )
 
     def test_create_skill_and_add_existing_without_duplicates(self):
         self.sign_in()
@@ -461,11 +470,50 @@ class ApplicationTests(TestCase):
 
     def test_foreign_profile_skills_cannot_be_changed(self):
         self.sign_in(self.other)
-        self.assertEqual(self.post_skill({"name": "Django"}).status_code, 403)
+        response = self.post_skill({"name": "Django"})
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+        self.assertEqual(response["Content-Type"], "application/json")
+        self.assertTrue(response.json()["error"])
         response = self.client.post(
             reverse("users:skill_remove", args=[self.owner.pk, self.skill.pk])
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+        self.assertEqual(response["Content-Type"], "application/json")
+        self.assertTrue(response.json()["error"])
+        self.assertTrue(self.owner.skills.filter(pk=self.skill.pk).exists())
+        self.assertFalse(Skill.objects.filter(name="Django").exists())
+
+    def test_skill_endpoints_return_json_for_missing_user(self):
+        self.sign_in()
+        missing_pk = max(self.owner.pk, self.other.pk) + 1
+        for name, args in (
+            ("users:skill_add", [missing_pk]),
+            ("users:skill_remove", [missing_pk, self.skill.pk]),
+        ):
+            with self.subTest(endpoint=name):
+                response = self.client.post(
+                    reverse(name, args=args),
+                    json.dumps({"name": "Django"}),
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+                self.assertEqual(response["Content-Type"], "application/json")
+                self.assertTrue(response.json()["error"])
+        self.assertFalse(Skill.objects.filter(name="Django").exists())
+        self.assertTrue(self.owner.skills.filter(pk=self.skill.pk).exists())
+
+    def test_removing_missing_or_unassigned_skill_returns_json(self):
+        self.sign_in()
+        unassigned = Skill.objects.create(name="Django")
+        for skill_id in (unassigned.pk, unassigned.pk + 1):
+            with self.subTest(skill_id=skill_id):
+                response = self.client.post(
+                    reverse("users:skill_remove", args=[self.owner.pk, skill_id])
+                )
+                self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+                self.assertEqual(response["Content-Type"], "application/json")
+                self.assertTrue(response.json()["error"])
+        self.assertTrue(Skill.objects.filter(pk=unassigned.pk).exists())
         self.assertTrue(self.owner.skills.filter(pk=self.skill.pk).exists())
 
     def test_bad_skill_payloads_return_400(self):
@@ -480,22 +528,24 @@ class ApplicationTests(TestCase):
             {"skill_id": "invalid"},
         ):
             with self.subTest(payload=payload):
-                self.assertEqual(self.post_skill(payload).status_code, 400)
+                self.assertEqual(
+                    self.post_skill(payload).status_code, HTTPStatus.BAD_REQUEST
+                )
         response = self.client.post(
             reverse("users:skill_add", args=[self.owner.pk]),
             "{invalid",
             content_type="application/json",
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
 
     def test_removing_skill_preserves_dictionary_and_other_users(self):
         self.sign_in()
         self.other.skills.add(self.skill)
         url = reverse("users:skill_remove", args=[self.owner.pk, self.skill.pk])
-        self.assertEqual(self.client.post(url).status_code, 200)
+        self.assertEqual(self.client.post(url).status_code, HTTPStatus.OK)
         self.assertTrue(Skill.objects.filter(pk=self.skill.pk).exists())
         self.assertTrue(self.other.skills.filter(pk=self.skill.pk).exists())
-        self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertEqual(self.client.post(url).status_code, HTTPStatus.NOT_FOUND)
 
     def test_participant_filter_is_exact_and_public(self):
         response = self.client.get(reverse("users:list"), {"skill": "Python"})
@@ -528,7 +578,8 @@ class ApplicationTests(TestCase):
             2,
         )
         self.assertEqual(
-            self.client.get(reverse("projects:list"), {"page": "bad"}).status_code, 200
+            self.client.get(reverse("projects:list"), {"page": "bad"}).status_code,
+            HTTPStatus.OK,
         )
 
     def test_user_pagination_preserves_skill_filter(self):
@@ -553,7 +604,9 @@ class ApplicationTests(TestCase):
             reverse("users:logout"),
         ):
             with self.subTest(path=path):
-                self.assertEqual(client.post(path, {}).status_code, 403)
+                self.assertEqual(
+                    client.post(path, {}).status_code, HTTPStatus.FORBIDDEN
+                )
         response = client.get(reverse("users:detail", args=[self.owner.pk]))
         token = response.cookies["csrftoken"].value
         response = client.post(
@@ -562,7 +615,7 @@ class ApplicationTests(TestCase):
             content_type="application/json",
             HTTP_X_CSRFTOKEN=token,
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
 
     def test_database_enforces_case_insensitive_uniqueness(self):
         for create in (
@@ -597,7 +650,7 @@ class ApplicationTests(TestCase):
         ):
             with self.subTest(name=name):
                 self.assertEqual(
-                    self.client.get(reverse(name, args=args)).status_code, 200
+                    self.client.get(reverse(name, args=args)).status_code, HTTPStatus.OK
                 )
 
     def test_registration_name_limits(self):
@@ -649,7 +702,7 @@ class ApplicationTests(TestCase):
         self.owner.save(update_fields=["is_active"])
         self.assertEqual(
             self.client.get(reverse("users:detail", args=[self.owner.pk])).status_code,
-            404,
+            HTTPStatus.NOT_FOUND,
         )
 
     def test_database_rejects_unknown_project_status(self):

@@ -1,14 +1,17 @@
+from http import HTTPStatus
+
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
-from django.http import HttpResponseForbidden
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from core.models import Skill
-from core.views import add_skill, paginate_context, remove_skill
+from core.utils import paginate_context
+from core.views import add_skill, remove_skill
 
 from .forms import LoginForm, ProfileForm, RegistrationForm
 from .models import User
@@ -100,16 +103,30 @@ def change_password(request):
 @login_required
 @require_POST
 def skill_add(request, pk):
-    user = get_object_or_404(User, pk=pk)
+    user = User.objects.filter(pk=pk).first()
+    if user is None:
+        return JsonResponse(
+            {"error": "Пользователь не найден."}, status=HTTPStatus.NOT_FOUND
+        )
     if user.pk != request.user.pk:
-        return HttpResponseForbidden()
+        return JsonResponse(
+            {"error": "Нельзя изменять навыки другого пользователя."},
+            status=HTTPStatus.FORBIDDEN,
+        )
     return add_skill(request, user)
 
 
 @login_required
 @require_POST
 def skill_remove(request, pk, skill_id):
-    user = get_object_or_404(User, pk=pk)
+    user = User.objects.filter(pk=pk).first()
+    if user is None:
+        return JsonResponse(
+            {"error": "Пользователь не найден."}, status=HTTPStatus.NOT_FOUND
+        )
     if user.pk != request.user.pk:
-        return HttpResponseForbidden()
+        return JsonResponse(
+            {"error": "Нельзя изменять навыки другого пользователя."},
+            status=HTTPStatus.FORBIDDEN,
+        )
     return remove_skill(user, skill_id)

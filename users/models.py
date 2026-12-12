@@ -1,20 +1,9 @@
-import hashlib
-import uuid
-from io import BytesIO
-
-from django.conf import settings
-from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
-from django.core.files.base import ContentFile
 from django.db import models
 from django.db.models.functions import Lower, Right
 from django.utils import timezone
-from PIL import Image, ImageDraw, ImageFont
 
 from core.constants import (
-    AVATAR_COLORS,
-    AVATAR_FONT_SIZE,
-    AVATAR_SIZE,
     PHONE_MAX_LENGTH,
     PHONE_SUBSCRIBER_LENGTH,
     USER_ABOUT_MAX_LENGTH,
@@ -22,24 +11,8 @@ from core.constants import (
 )
 from core.validators import normalize_phone, validate_github
 
-
-class UserManager(BaseUserManager):
-    use_in_migrations = True
-
-    def create_user(self, email, password=None, **extra_fields):
-        if not email:
-            raise ValueError("Укажите email.")
-        user = self.model(email=self.normalize_email(email).lower(), **extra_fields)
-        user.set_password(password)
-        user.save(using=self._db)
-        return user
-
-    def create_superuser(self, email, password=None, **extra_fields):
-        extra_fields.setdefault("is_staff", True)
-        extra_fields.setdefault("is_superuser", True)
-        if not extra_fields["is_staff"] or not extra_fields["is_superuser"]:
-            raise ValueError("Суперпользователь должен иметь is_staff и is_superuser.")
-        return self.create_user(email, password, **extra_fields)
+from .managers import UserManager
+from .utils import generate_avatar
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -103,31 +76,6 @@ class User(AbstractBaseUser, PermissionsMixin):
         self.email = self.email.lower()
         self.phone = normalize_phone(self.phone)
         if not self.avatar:
-            self.generate_avatar()
+            avatar = generate_avatar(self.email, self.name)
+            self.avatar.save(avatar.name, avatar, save=False)
         super().save(*args, **kwargs)
-
-    def generate_avatar(self):
-        color = AVATAR_COLORS[
-            int(hashlib.sha256(self.email.encode()).hexdigest(), 16)
-            % len(AVATAR_COLORS)
-        ]
-        picture = Image.new("RGB", (AVATAR_SIZE, AVATAR_SIZE), color)
-        font = ImageFont.truetype(
-            str(
-                settings.BASE_DIR
-                / "static/fonts/Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
-            ),
-            AVATAR_FONT_SIZE,
-        )
-        ImageDraw.Draw(picture).text(
-            (AVATAR_SIZE // 2, AVATAR_SIZE // 2),
-            (self.name[:1] or "?").upper(),
-            fill="#253246",
-            font=font,
-            anchor="mm",
-        )
-        output = BytesIO()
-        picture.save(output, format="PNG")
-        self.avatar.save(
-            f"{uuid.uuid4()}.png", ContentFile(output.getvalue()), save=False
-        )
